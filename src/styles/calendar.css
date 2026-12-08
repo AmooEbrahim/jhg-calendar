@@ -50,7 +50,27 @@
     --jhg-ring: #818cf8;
     --jhg-danger: #fca5a5;
     --jhg-danger-bg: #7f1d1d;
-    --jhg-range-bg: #3730a3;
+    --jhg-range-bg: #312e6e;
+    --jhg-range-fg: #e0e7ff;
+    --jhg-popover-bg: #1e293b;
+    --jhg-popover-border: #334155;
+    --jhg-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.5), 0 8px 10px -6px rgb(0 0 0 / 0.5);
+
+    color-scheme: dark;
+}
+
+/* `theme="class"`: follow a `.dark` ancestor and ignore the OS. */
+:where(.dark .jhg[data-theme='class'], .jhg.dark[data-theme='class']) {
+    --jhg-bg: #1e293b;
+    --jhg-fg: #e2e8f0;
+    --jhg-muted: #94a3b8;
+    --jhg-border: #475569;
+    --jhg-hover-bg: #334155;
+    --jhg-accent-text: #a5b4fc;
+    --jhg-ring: #818cf8;
+    --jhg-danger: #fca5a5;
+    --jhg-danger-bg: #7f1d1d;
+    --jhg-range-bg: #312e6e;
     --jhg-range-fg: #e0e7ff;
     --jhg-popover-bg: #1e293b;
     --jhg-popover-border: #334155;
@@ -60,7 +80,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-    :where(.jhg:not([data-theme='light'])) {
+    :where(.jhg:not([data-theme='light'], [data-theme='class'])) {
         --jhg-bg: #1e293b;
         --jhg-fg: #e2e8f0;
         --jhg-muted: #94a3b8;
@@ -70,7 +90,7 @@
         --jhg-ring: #818cf8;
         --jhg-danger: #fca5a5;
         --jhg-danger-bg: #7f1d1d;
-        --jhg-range-bg: #3730a3;
+        --jhg-range-bg: #312e6e;
         --jhg-range-fg: #e0e7ff;
         --jhg-popover-bg: #1e293b;
         --jhg-popover-border: #334155;
@@ -105,21 +125,21 @@
     justify-content: space-between;
     gap: 0.5rem;
     margin: 0;
-    padding: 0.6rem 0.8rem;
+    padding: var(--jhg-field-padding-block, 0.6rem) var(--jhg-field-padding-inline, 0.8rem);
     border: 1px solid var(--jhg-border);
     border-radius: var(--jhg-radius);
     background: var(--jhg-bg);
     color: var(--jhg-fg);
     font: inherit;
+    font-size: var(--jhg-field-font-size, 1em);
     font-weight: 500;
-    font-variant-numeric: tabular-nums;
     line-height: 1.4;
     text-align: start;
     transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .jhg-trigger {
-    padding-inline-end: 2.25rem;
+    padding-inline-end: calc(var(--jhg-field-padding-inline, 0.8rem) + 1.45rem);
     cursor: pointer;
 }
 
@@ -133,6 +153,14 @@
     border-color: var(--jhg-accent);
     outline: none;
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--jhg-accent) 30%, transparent);
+}
+
+.jhg-control[aria-invalid='true'] {
+    border-color: var(--jhg-danger);
+}
+
+.jhg-control[aria-invalid='true']:focus-visible {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--jhg-danger) 30%, transparent);
 }
 
 .jhg-value {
@@ -220,6 +248,22 @@
     transform-origin: bottom;
 }
 
+.jhg-popover:focus,
+.jhg-modal:focus {
+    outline: none;
+}
+
+.jhg-popover--teleported {
+    position: fixed;
+    inset-inline-start: auto;
+    top: 0;
+    bottom: auto;
+    z-index: var(--jhg-overlay-z, 1000);
+    max-height: calc(100dvh - 1rem);
+    overflow: auto;
+    margin: 0;
+}
+
 .jhg-inline {
     display: block;
     box-sizing: border-box;
@@ -234,7 +278,8 @@
 .jhg-overlay {
     position: fixed;
     inset: 0;
-    z-index: 1000;
+    /* Not declared on `.jhg`, so it can be set from `:root`. */
+    z-index: var(--jhg-overlay-z, 1000);
     display: grid;
     place-items: center;
     padding: 1rem;
@@ -293,6 +338,14 @@
 .jhg-panel {
     display: block;
     padding: 0;
+}
+
+.jhg-panel[data-jhg-locked='disabled'] {
+    opacity: 0.55;
+}
+
+.jhg-panel[data-jhg-locked] .jhg-day {
+    cursor: default;
 }
 
 .jhg-header {
@@ -412,7 +465,6 @@
     color: var(--jhg-fg);
     font: inherit;
     font-size: 0.9375rem;
-    font-variant-numeric: tabular-nums;
     font-weight: 600;
     cursor: pointer;
     transition: background-color 120ms ease, color 120ms ease;
@@ -461,35 +513,13 @@
     box-shadow: inset 0 0 0 2px var(--jhg-ring);
 }
 
-.jhg-day[data-jhg-in-range] {
-    border-radius: 0;
-    background: var(--jhg-range-bg);
-    box-shadow: 0 0 0 2px var(--jhg-range-bg);
-    color: var(--jhg-range-fg);
-    font-weight: 600;
-}
-
-.jhg-day[data-jhg-hover] {
-    box-shadow: inset 0 0 0 2px var(--jhg-accent);
-}
-
-.jhg-day[data-jhg-range-start],
-.jhg-day[data-jhg-range-end] {
-    border-radius: var(--jhg-cell-radius);
-    background: var(--jhg-accent);
-    box-shadow: none;
-    color: var(--jhg-accent-fg);
-}
-
 .jhg-day[data-jhg-selected] {
     border-radius: var(--jhg-cell-radius);
     background: var(--jhg-accent);
     color: var(--jhg-accent-fg);
 }
 
-.jhg-day[data-jhg-selected]:hover,
-.jhg-day[data-jhg-range-start]:hover,
-.jhg-day[data-jhg-range-end]:hover {
+.jhg-day[data-jhg-selected]:hover {
     background: var(--jhg-accent);
     filter: brightness(1.06);
 }
@@ -498,6 +528,185 @@
 .jhg-day[data-jhg-range-start][data-jhg-holiday]::after,
 .jhg-day[data-jhg-range-end][data-jhg-holiday]::after {
     background: var(--jhg-accent-fg);
+}
+
+/* ------------------------------------------------------- range highlight -- */
+
+/* Cells touch, so the highlight reads as one band. */
+.jhg-panel[data-jhg-mode='range'] .jhg-weekdays,
+.jhg-panel[data-jhg-mode='range'] .jhg-week {
+    column-gap: 0;
+}
+
+/* Own stacking context: the end caps sit above the band, below the number. */
+.jhg-day {
+    z-index: 0;
+}
+
+.jhg-day[data-jhg-band='middle'] {
+    border-radius: 0;
+    background: var(--jhg-range-bg);
+    color: var(--jhg-range-fg);
+}
+
+.jhg-day[data-jhg-band='middle']:hover {
+    background: color-mix(in srgb, var(--jhg-accent) 18%, var(--jhg-range-bg));
+}
+
+.jhg-day[data-jhg-band='middle'][data-jhg-weekend],
+.jhg-day[data-jhg-band='middle'][data-jhg-holiday] {
+    color: var(--jhg-danger);
+}
+
+.jhg-day[data-jhg-band='start'] {
+    --jhg-band-side: to right;
+}
+
+.jhg-day[data-jhg-band='end'] {
+    --jhg-band-side: to left;
+}
+
+.jhg-panel[dir='rtl'] .jhg-day[data-jhg-band='start'] {
+    --jhg-band-side: to left;
+}
+
+.jhg-panel[dir='rtl'] .jhg-day[data-jhg-band='end'] {
+    --jhg-band-side: to right;
+}
+
+.jhg-day[data-jhg-band='start'],
+.jhg-day[data-jhg-band='end'] {
+    border-radius: 0;
+    background: linear-gradient(var(--jhg-band-side), transparent 50%, var(--jhg-range-bg) 50%);
+}
+
+/* Round the band where a week row breaks it. */
+.jhg-week > .jhg-day[data-jhg-band]:first-child {
+    border-start-start-radius: var(--jhg-cell-radius);
+    border-end-start-radius: var(--jhg-cell-radius);
+}
+
+.jhg-week > .jhg-day[data-jhg-band]:last-child {
+    border-start-end-radius: var(--jhg-cell-radius);
+    border-end-end-radius: var(--jhg-cell-radius);
+}
+
+.jhg-day[data-jhg-range-start],
+.jhg-day[data-jhg-range-end] {
+    color: var(--jhg-accent-fg);
+}
+
+.jhg-day[data-jhg-range-start]:not([data-jhg-band]),
+.jhg-day[data-jhg-range-end]:not([data-jhg-band]) {
+    background: transparent;
+    box-shadow: none;
+}
+
+.jhg-day[data-jhg-range-start]::before,
+.jhg-day[data-jhg-range-end]::before,
+.jhg-day[data-jhg-hover]:not([data-jhg-range-start])::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--jhg-cell-radius);
+    background: var(--jhg-accent);
+}
+
+/* The end being previewed is outlined until it is clicked. */
+.jhg-day[data-jhg-hover]:not([data-jhg-range-start])::before {
+    border: 2px solid var(--jhg-accent);
+    background: var(--jhg-popover-bg);
+}
+
+.jhg-day[data-jhg-range-start]:hover::before,
+.jhg-day[data-jhg-range-end]:hover::before {
+    filter: brightness(1.08);
+}
+
+/* On the band the button is square, so "today" draws its ring separately. */
+.jhg-day[data-jhg-today][data-jhg-band],
+.jhg-day[data-jhg-today][data-jhg-range-start],
+.jhg-day[data-jhg-today][data-jhg-range-end] {
+    box-shadow: none;
+}
+
+.jhg-day[data-jhg-today][data-jhg-band='middle']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 2px solid var(--jhg-ring);
+    border-radius: var(--jhg-cell-radius);
+}
+
+/* Fading a whole cell would punch holes in the band: fade only its content. */
+.jhg-day[data-jhg-outside][data-jhg-band],
+.jhg-day[data-jhg-disabled][data-jhg-band] {
+    opacity: 1;
+}
+
+.jhg-day[data-jhg-outside][data-jhg-band='middle'],
+.jhg-day[data-jhg-disabled][data-jhg-band='middle'] {
+    color: color-mix(in srgb, var(--jhg-range-fg) 45%, transparent);
+}
+
+.jhg-day[data-jhg-outside][data-jhg-range-start]::before,
+.jhg-day[data-jhg-outside][data-jhg-range-end]::before {
+    opacity: 0.45;
+}
+
+.jhg-day[data-jhg-outside][data-jhg-range-start][data-jhg-band],
+.jhg-day[data-jhg-outside][data-jhg-range-end][data-jhg-band] {
+    color: var(--jhg-accent-fg);
+}
+
+/* ------------------------------------------------------- range summary -- */
+
+.jhg-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-bottom: 0.625rem;
+}
+
+.jhg-summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--jhg-popover-border);
+    border-radius: var(--jhg-cell-radius);
+    transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.jhg-summary-item[data-jhg-active] {
+    border-color: var(--jhg-accent);
+    background: color-mix(in srgb, var(--jhg-accent) 7%, transparent);
+}
+
+.jhg-summary-label {
+    color: var(--jhg-muted);
+    font-size: 0.75rem;
+}
+
+.jhg-summary-value {
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.jhg-summary-item[data-jhg-preview] .jhg-summary-value {
+    color: var(--jhg-muted);
+}
+
+/* The modal's close button sits above the summary, not on top of it. */
+.jhg-modal .jhg-summary {
+    margin-top: 2rem;
+}
+
+.jhg-modal .jhg-summary + .jhg-panel .jhg-header {
+    padding-inline-end: 0;
 }
 
 /* ------------------------------------------------------- month / year -- */
@@ -628,31 +837,173 @@
 .jhg-presets {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.125rem;
+    gap: 0.25rem;
+}
+
+.jhg-presets .jhg-chip {
+    flex: 1 1 auto;
+}
+
+.jhg-chip {
+    padding: 0.25rem 0.375rem;
+    border: 1px solid var(--jhg-popover-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--jhg-fg);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.jhg-chip:hover {
+    background: var(--jhg-hover-bg);
+}
+
+.jhg-chip[aria-pressed='true'] {
+    border-color: var(--jhg-accent);
+    background: color-mix(in srgb, var(--jhg-accent) 10%, transparent);
+    color: var(--jhg-accent-text);
+}
+
+.jhg-chip:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+.jhg-chip:focus-visible,
+.jhg-time-step:focus-visible,
+.jhg-period-button:focus-visible {
+    outline: 2px solid var(--jhg-accent);
+    outline-offset: 1px;
+}
+
+.jhg-day-count {
+    color: var(--jhg-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.jhg-time-row {
+    justify-content: center;
+    gap: 1rem;
+}
+
+.jhg-time-label {
+    color: var(--jhg-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
 }
 
 .jhg-time {
     display: flex;
     align-items: center;
-    gap: 0.375rem;
-}
-
-.jhg-time-field {
-    display: inline-flex;
-    align-items: center;
     gap: 0.25rem;
-    color: var(--jhg-muted);
-    font-size: 0.8125rem;
 }
 
-.jhg-time-field select {
-    padding: 0.15rem 0.25rem;
-    border: 1px solid var(--jhg-border);
-    border-radius: 0.375rem;
-    background: var(--jhg-bg);
+.jhg-time-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 3.25rem;
+}
+
+.jhg-time-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 2.5rem;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--jhg-cell-radius);
+    background: var(--jhg-hover-bg);
     color: var(--jhg-fg);
     font: inherit;
-    font-size: 0.875rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-align: center;
+    caret-color: transparent;
+    transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.jhg-time-input::placeholder {
+    color: var(--jhg-muted);
+}
+
+.jhg-time-input:focus {
+    border-color: var(--jhg-accent);
+    outline: none;
+    background: var(--jhg-popover-bg);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--jhg-accent) 25%, transparent);
+}
+
+.jhg-time-input::selection {
+    background: color-mix(in srgb, var(--jhg-accent) 25%, transparent);
+}
+
+.jhg-time-step {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.125rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--jhg-muted);
+    cursor: pointer;
+}
+
+.jhg-time-step:hover {
+    background: var(--jhg-hover-bg);
+    color: var(--jhg-fg);
+}
+
+.jhg-time-step svg {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+.jhg-time-colon {
+    color: var(--jhg-muted);
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.jhg-period {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    margin-left: 0.375rem;
+    padding: 0.125rem;
+    border-radius: var(--jhg-cell-radius);
+    background: var(--jhg-hover-bg);
+}
+
+.jhg-period-button {
+    min-width: 2.75rem;
+    padding: 0.125rem 0.375rem;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--jhg-muted);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.jhg-period-button[aria-pressed='true'] {
+    background: var(--jhg-accent);
+    color: var(--jhg-accent-fg);
+}
+
+.jhg-time-step:disabled,
+.jhg-period-button:disabled,
+.jhg-time-input:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
 }
 
 /* ---------------------------------------------------------- transitions -- */

@@ -45,6 +45,14 @@ export interface CalendarLocaleUi {
     gregorian: string;
     jalali: string;
     hijri: string;
+    time: string;
+    am: string;
+    pm: string;
+    increase: string;
+    decrease: string;
+    /** `{count}` is replaced by the number of days. */
+    dayCount: string;
+    dayCountOne: string;
 }
 
 /** Everything needed to render the picker in one language. */
@@ -92,6 +100,13 @@ const EN_UI: CalendarLocaleUi = {
     gregorian: 'Gregorian',
     jalali: 'Jalali',
     hijri: 'Hijri',
+    time: 'Time',
+    am: 'AM',
+    pm: 'PM',
+    increase: 'Increase',
+    decrease: 'Decrease',
+    dayCount: '{count} days',
+    dayCountOne: '{count} day',
 };
 
 const FA_UI: CalendarLocaleUi = {
@@ -123,6 +138,13 @@ const FA_UI: CalendarLocaleUi = {
     gregorian: 'میلادی',
     jalali: 'شمسی',
     hijri: 'قمری',
+    time: 'زمان',
+    am: 'ق.ظ',
+    pm: 'ب.ظ',
+    increase: 'افزایش',
+    decrease: 'کاهش',
+    dayCount: '{count} روز',
+    dayCountOne: '{count} روز',
 };
 
 const AR_UI: CalendarLocaleUi = {
@@ -154,6 +176,13 @@ const AR_UI: CalendarLocaleUi = {
     gregorian: 'ميلادي',
     jalali: 'شمسي',
     hijri: 'قمري',
+    time: 'الوقت',
+    am: 'ص',
+    pm: 'م',
+    increase: 'زيادة',
+    decrease: 'إنقاص',
+    dayCount: 'عدد الأيام: {count}',
+    dayCountOne: 'يوم واحد',
 };
 
 /** Locale data for every shipped language. */

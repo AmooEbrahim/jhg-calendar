@@ -119,6 +119,24 @@ export function parseISODate(iso: unknown): CalendarDate | null {
 }
 
 /**
+ * Split `YYYY-MM-DD`, optionally followed by a wall-clock `HH:mm[:ss]`.
+ *
+ * Values with a timezone designator are instants, not wall-clock values, and
+ * are rejected. `time` is `''` when absent or out of range.
+ */
+export function splitDateTime(value: unknown): { date: string; time: string } | null {
+    if (typeof value !== 'string') return null;
+
+    const match = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$/.exec(value);
+    if (!match || !parseISODate(match[1])) return null;
+
+    const [, date, hour, minute] = match;
+    const valid = hour !== undefined && Number(hour) < 24 && Number(minute) < 60;
+
+    return { date, time: valid ? `${hour}:${minute}` : '' };
+}
+
+/**
  * Numeric year/month/day of a Gregorian ISO date in a display calendar.
  *
  * Use this for arithmetic and grid building; use `getDateParts()` from the

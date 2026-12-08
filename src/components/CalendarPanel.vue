@@ -52,6 +52,8 @@ const props = withDefaults(
         today: string;
         maxRangeLength?: number;
         dir?: 'ltr' | 'rtl';
+        disabled?: boolean;
+        readonly?: boolean;
     }>(),
     {
         weekStart: 6,
@@ -73,6 +75,8 @@ const props = withDefaults(
         numbering: 'auto',
         maxRangeLength: 0,
         dir: undefined,
+        disabled: false,
+        readonly: false,
     },
 );
 
@@ -90,6 +94,7 @@ const viewMode = ref<ViewMode>('days');
 const yearPageStart = ref(0);
 const focusedISO = ref(props.start || props.today);
 const gridRef = ref<HTMLElement | null>(null);
+const panelEl = ref<HTMLElement | null>(null);
 
 const digits = computed(() => resolveDigitSet(props.locale, props.numbering));
 const rtl = computed(() => (props.dir ?? props.locale.dir) === 'rtl');
@@ -195,6 +200,20 @@ function isInRange(iso: string): boolean {
     return iso > from && iso < to;
 }
 
+/** Position of a day on the continuous range highlight. */
+function band(iso: string): 'start' | 'middle' | 'end' | undefined {
+    if (props.mode !== 'range' || !props.start || !previewEnd.value) return undefined;
+
+    const [from, to] =
+        props.start <= previewEnd.value
+            ? [props.start, previewEnd.value]
+            : [previewEnd.value, props.start];
+
+    if (from === to || iso < from || iso > to) return undefined;
+    if (iso === from) return 'start';
+    return iso === to ? 'end' : 'middle';
+}
+
 function holidayList(iso: string): string[] {
     if (!props.showHolidays) return [];
     return holidayNames(iso, props.holidays);
@@ -222,24 +241,41 @@ function shiftYears(yearsDelta: number) {
     });
 }
 
+/**
+ * The clicked button disappears with its view. Keep focus inside the panel, so
+ * the keyboard (and Escape) still belongs to the picker.
+ */
+function focusInView(...selectors: string[]) {
+    nextTick(() => {
+        const found = selectors
+            .map((selector) => panelEl.value?.querySelector<HTMLElement>(selector))
+            .find(Boolean);
+        found?.focus({ preventScroll: true });
+    });
+}
+
 function openMonths() {
     viewMode.value = 'months';
+    focusInView('.jhg-choice--active');
 }
 
 function openYears() {
     yearPageStart.value = Math.floor(props.viewYear / 12) * 12;
     viewMode.value = 'years';
+    focusInView('.jhg-choice--active', '.jhg-choice');
 }
 
 function selectMonth(month: number) {
     emit('update:view', { year: props.viewYear, month });
     viewMode.value = 'days';
+    focusInView('.jhg-day[tabindex="0"]');
 }
 
 function selectYear(year: number) {
     yearPageStart.value = Math.floor(year / 12) * 12;
     emit('update:view', { year, month: props.viewMonth });
     viewMode.value = 'days';
+    focusInView('.jhg-day[tabindex="0"]');
 }
 
 function shiftYearPage(direction: number) {
@@ -271,7 +307,7 @@ function clearHover() {
     emit('hover', null);
 }
 
-function focusCell(iso: string) {
+function focusCell(iso: string, { keyboard = false } = {}) {
     if (!iso) return;
 
     focusedISO.value = iso;
@@ -281,16 +317,20 @@ function focusCell(iso: string) {
         emit('update:view', { year: parts.year, month: parts.month });
     }
 
+    // Keyboard users get the same range preview as the pointer.
+    if (keyboard) hoverCell(iso);
+
     nextTick(() => {
+        // Only a key press may scroll: on open the popover is not yet placed.
         gridRef.value
             ?.querySelector<HTMLElement>(`[data-jhg-date="${iso}"]`)
-            ?.focus();
+            ?.focus({ preventScroll: !keyboard });
     });
 }
 
 function moveFocus(days: number) {
     const next = addDaysISO(focusedISO.value || props.today, days);
-    if (next) focusCell(next);
+    if (next) focusCell(next, { keyboard: true });
 }
 
 function moveByMonth(months: number) {
@@ -304,7 +344,7 @@ function moveByMonth(months: number) {
     const day = Math.min(parts.day, daysInMonth);
     const iso = isoFromCalendarParts(next.year, next.month, day, props.calendar);
 
-    if (iso) focusCell(iso);
+    if (iso) focusCell(iso, { keyboard: true });
 }
 
 function moveByYear(yearsDelta: number) {
@@ -315,7 +355,7 @@ function moveByYear(yearsDelta: number) {
     const day = Math.min(parts.day, daysInMonth);
     const iso = isoFromCalendarParts(parts.year + yearsDelta, parts.month, day, props.calendar);
 
-    if (iso) focusCell(iso);
+    if (iso) focusCell(iso, { keyboard: true });
 }
 
 function onGridKeydown(event: KeyboardEvent) {
@@ -338,7 +378,9 @@ function onGridKeydown(event: KeyboardEvent) {
             break;
         case 'Home':
             event.preventDefault();
-            focusCell(startOfWeekISO(focusedISO.value || props.today, normalizedWeekStart.value));
+            focusCell(startOfWeekISO(focusedISO.value || props.today, normalizedWeekStart.value), {
+                keyboard: true,
+            });
             break;
         case 'End': {
             event.preventDefault();
@@ -346,7 +388,7 @@ function onGridKeydown(event: KeyboardEvent) {
                 focusedISO.value || props.today,
                 normalizedWeekStart.value,
             );
-            focusCell(addDaysISO(start, 6));
+            focusCell(addDaysISO(start, 6), { keyboard: true });
             break;
         }
         case 'PageUp':
@@ -430,10 +472,13 @@ defineExpose({ resetFocus });
 
 <template>
     <div
+        ref="panelEl"
         class="jhg-panel"
+        :data-jhg-mode="mode"
         :lang="locale.code"
         :dir="rtl ? 'rtl' : 'ltr'"
         :data-jhg-view="viewMode"
+        :data-jhg-locked="disabled ? 'disabled' : readonly ? 'readonly' : undefined"
         :aria-label="monthLabel"
     >
         <div class="jhg-header">
@@ -524,6 +569,8 @@ defineExpose({ resetFocus });
                 ref="gridRef"
                 class="jhg-grid"
                 role="grid"
+                :aria-disabled="disabled ? 'true' : undefined"
+                :aria-readonly="readonly ? 'true' : undefined"
                 @keydown="onGridKeydown"
                 @mouseleave="clearHover"
             >
@@ -554,7 +601,7 @@ defineExpose({ resetFocus });
                                   isRangeEnd(cell.iso)
                                 : undefined
                         "
-                        :aria-disabled="cell.iso ? isDisabled(cell.iso) : undefined"
+                        :aria-disabled="cell.iso ? disabled || isDisabled(cell.iso) : undefined"
                         :data-jhg-date="cell.iso"
                         :data-jhg-today="cell.iso && isToday(cell.iso) ? 'true' : undefined"
                         :data-jhg-selected="
@@ -569,6 +616,7 @@ defineExpose({ resetFocus });
                         :data-jhg-in-range="
                             cell.iso && isInRange(cell.iso) ? 'true' : undefined
                         "
+                        :data-jhg-band="cell.iso ? band(cell.iso) : undefined"
                         :data-jhg-hover="
                             cell.iso && cell.iso === hover && !end ? 'true' : undefined
                         "

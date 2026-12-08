@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
     CalendarDateInput,
     CalendarRangeInput,
@@ -18,12 +18,22 @@ const today = todayISO('Asia/Tehran');
 
 const calendar = ref<CalendarType>('jalali');
 const locale = ref<'auto' | LocaleCode>('auto');
-const theme = ref<'auto' | 'light' | 'dark'>('light');
+const theme = ref<'auto' | 'light' | 'dark' | 'class'>('light');
+const htmlDark = ref(false);
+watch(htmlDark, (on) => document.documentElement.classList.toggle('dark', on));
+const shellTheme = computed(() => {
+    if (theme.value !== 'class') return theme.value;
+    return htmlDark.value ? 'dark' : 'light';
+});
+
+const hourFormat = ref<12 | 24>(24);
+const dateTime = ref(`${today} 14:30`);
+const animated = ref(true);
+const teleport = ref(false);
+const invalid = ref(false);
 const dir = ref<'auto' | 'ltr' | 'rtl'>('auto');
 
 const value = ref(today);
-const time = ref('09:30');
-const withTime = ref(false);
 const disableFuture = ref(false);
 const showHolidays = ref(true);
 const holidayCountry = ref('IR');
@@ -32,7 +42,7 @@ const showSwitcher = ref(true);
 
 const range = ref<CalendarRange | null>(null);
 const maxRangeLength = ref(0);
-const showRangePresets = ref(false);
+const showRangePresets = ref(true);
 
 const modalValue = ref(today);
 const inlineValue = ref(today);
@@ -75,7 +85,7 @@ const rangeDays = computed(() => rangeLength(range.value));
 </script>
 
 <template>
-    <div class="page" :dir="dir === 'rtl' ? 'rtl' : 'ltr'" :data-theme="theme">
+    <div class="page" :dir="dir === 'rtl' ? 'rtl' : 'ltr'" :data-theme="shellTheme">
         <header class="hero">
             <p class="eyebrow">jhg-calendar</p>
             <h1>Three calendars, one stored date.</h1>
@@ -127,6 +137,7 @@ const rangeDays = computed(() => rangeLength(range.value));
                         <option value="auto">auto</option>
                         <option value="light">light</option>
                         <option value="dark">dark</option>
+                        <option value="class">class</option>
                     </select>
                 </label>
 
@@ -145,8 +156,13 @@ const rangeDays = computed(() => rangeLength(range.value));
                 <label><input v-model="showHolidays" type="checkbox" /> holidays</label>
                 <label><input v-model="showWeekends" type="checkbox" /> weekends</label>
                 <label><input v-model="showSwitcher" type="checkbox" /> calendar switcher</label>
-                <label><input v-model="withTime" type="checkbox" /> with time</label>
                 <label><input v-model="showRangePresets" type="checkbox" /> range presets</label>
+                <label><input v-model="animated" type="checkbox" /> animated</label>
+                <label><input v-model="teleport" type="checkbox" /> teleport popover</label>
+                <label><input v-model="invalid" type="checkbox" /> invalid</label>
+                <label v-if="theme === 'class'">
+                    <input v-model="htmlDark" type="checkbox" /> .dark on &lt;html&gt;
+                </label>
             </div>
         </section>
 
@@ -155,12 +171,13 @@ const rangeDays = computed(() => rangeLength(range.value));
 
             <CalendarDateInput
                 v-model="value"
-                v-model:time="time"
                 v-model:calendar="calendar"
                 :locale="resolvedLocale"
                 :dir="dir"
                 :theme="theme"
-                :with-time="withTime"
+                :animated="animated"
+                :teleport="teleport"
+                :invalid="invalid"
                 :disable-future="disableFuture"
                 :show-holidays="showHolidays"
                 :holiday-country="holidayCountry"
@@ -182,6 +199,38 @@ const rangeDays = computed(() => rangeLength(range.value));
         </section>
 
         <section class="panel">
+            <h2>Date and time</h2>
+
+            <div class="row">
+                <CalendarDateInput
+                    v-model="dateTime"
+                    with-time
+                    combined-value
+                    :hour-format="hourFormat"
+                    :calendar="calendar"
+                    :locale="resolvedLocale"
+                    :dir="dir"
+                    :theme="theme"
+                    :animated="animated"
+                    :teleport="teleport"
+                    :invalid="invalid"
+                    clearable
+                    class="field grow"
+                />
+
+                <label class="inline-control">
+                    <span>clock</span>
+                    <select v-model="hourFormat">
+                        <option :value="24">24 h</option>
+                        <option :value="12">12 h</option>
+                    </select>
+                </label>
+            </div>
+
+            <p class="value-line muted" dir="ltr">{{ dateTime || "''" }}</p>
+        </section>
+
+        <section class="panel">
             <h2>Date range</h2>
 
             <div class="row">
@@ -196,6 +245,9 @@ const rangeDays = computed(() => rangeLength(range.value));
                     :show-weekends="showWeekends"
                     :max-range-length="maxRangeLength"
                     :show-presets="showRangePresets"
+                    :animated="animated"
+                    :teleport="teleport"
+                    :invalid="invalid"
                     clearable
                     class="grow"
                 />
@@ -221,6 +273,7 @@ const rangeDays = computed(() => rangeLength(range.value));
                     <CalendarDateInput
                         v-model="modalValue"
                         mode="modal"
+                        :animated="animated"
                         :calendar="calendar"
                         :locale="resolvedLocale"
                         :dir="dir"
@@ -260,7 +313,7 @@ const rangeDays = computed(() => rangeLength(range.value));
 <style>
 :root {
     color-scheme: light;
-    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Vazirmatn Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
 * {
@@ -354,6 +407,7 @@ body {
 }
 
 .controls select,
+.inline-control select,
 .inline-control input {
     width: 100%;
     padding: 0.45rem 0.6rem;
@@ -500,6 +554,7 @@ body {
 }
 
 .page[data-theme='dark'] .controls select,
+.page[data-theme='dark'] .inline-control select,
 .page[data-theme='dark'] .inline-control input {
     border-color: #334155;
     background: #1e293b;

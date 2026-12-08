@@ -348,17 +348,31 @@ export function formatWeekday(
     return names[weekday] ?? '';
 }
 
-/** Format a `HH:MM` time with the locale's digits. */
+/** Format a 24-hour `HH:MM` time with the locale's digits, optionally as 12-hour. */
 export function formatTimeValue(
     time: string,
     {
         calendar = 'gregorian',
         locale,
         numbering = 'auto',
-    }: { calendar?: CalendarType; locale?: LocaleInput; numbering?: NumberingSystem } = {},
+        hourFormat = 24,
+    }: {
+        calendar?: CalendarType;
+        locale?: LocaleInput;
+        numbering?: NumberingSystem;
+        hourFormat?: 12 | 24;
+    } = {},
 ): string {
     const resolved = resolveLocale(calendar, locale);
-    return localizeDigits(time, resolveDigitSet(resolved, numbering));
+    const digits = resolveDigitSet(resolved, numbering);
+    const match = /^(\d{2}):(\d{2})$/.exec(time);
+
+    if (hourFormat !== 12 || !match) return localizeDigits(time, digits);
+
+    const hour = Number(match[1]);
+    const clock = `${pad(hour % 12 || 12)}:${match[2]}`;
+
+    return `${localizeDigits(clock, digits)} ${hour >= 12 ? resolved.ui.pm : resolved.ui.am}`;
 }
 
 /** Format a timestamp as `HH:MM` in a timezone, with localized digits. */
